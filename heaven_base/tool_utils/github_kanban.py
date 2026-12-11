@@ -42,8 +42,8 @@ VALID_TRANSITIONS = {
 def gh_search_issues(repo: str, label: str) -> List[Issue]:
     """Search GitHub issues by label"""
     try:
-        cmd = f'gh issue list --repo {repo} --label "{label}" --json number,title,state,labels,assignees,url --limit 100'
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=True)
+        cmd = ['gh', 'issue', 'list', '--repo', repo, '--label', label, '--json', 'number,title,state,labels,assignees,url', '--limit', '100']
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         issues_data = json.loads(result.stdout)
         
         issues = []
@@ -123,8 +123,8 @@ def get_issue_pr_links(repo: str, issue_number: int) -> List[str]:
     """Get PR links associated with an issue"""
     try:
         # Search for PRs that reference this issue
-        cmd = f'gh pr list --repo {repo} --search "#{issue_number}" --json number,title,url'
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=True)
+        cmd = ['gh', 'pr', 'list', '--repo', repo, '--search', f'#{issue_number}', '--json', 'number,title,url']
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         prs_data = json.loads(result.stdout)
         return [pr['url'] for pr in prs_data]
     except subprocess.CalledProcessError as e:
@@ -137,8 +137,8 @@ def move_issue_to_next_status(repo: str, issue_number: int, target_status: str, 
     
     # Get current issue data
     try:
-        cmd = f'gh issue view {issue_number} --repo {repo} --json number,labels'
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=True)
+        cmd = ['gh', 'issue', 'view', str(issue_number), '--repo', repo, '--json', 'number,labels']
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         issue_data = json.loads(result.stdout)
         current_labels = [label['name'] for label in issue_data['labels']]
     except subprocess.CalledProcessError as e:
@@ -175,23 +175,23 @@ def move_issue_to_next_status(repo: str, issue_number: int, target_status: str, 
     
     # Remove old status label
     try:
-        cmd = f'gh issue edit {issue_number} --repo {repo} --remove-label "status-{current_status}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--remove-label', f'status-{current_status}']
+        subprocess.run(cmd, check=True)
     except subprocess.CalledProcessError as e:
         print(f"Error removing old label: {e.stderr}")
     
     # Add new status label  
     try:
-        cmd = f'gh issue edit {issue_number} --repo {repo} --add-label "status-{target_status}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--add-label', f'status-{target_status}']
+        subprocess.run(cmd, check=True)
         
         # Add comment about transition
         comment = f"🔄 **Status changed:** {current_status} → {target_status}"
         if pr_id:
             comment += f"\n📋 **PR:** {pr_id}"
         
-        cmd = f'gh issue comment {issue_number} --repo {repo} --body "{comment}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'comment', str(issue_number), '--repo', repo, '--body', comment]
+        subprocess.run(cmd, check=True)
         
         print(f"✅ Successfully moved issue #{issue_number} from {current_status} to {target_status}")
         return True
@@ -210,8 +210,8 @@ def move_issue_to_blocked(repo: str, issue_number: int, reason: str) -> bool:
     
     # Get current status  
     try:
-        cmd = f'gh issue view {issue_number} --repo {repo} --json labels'
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=True)
+        cmd = ['gh', 'issue', 'view', str(issue_number), '--repo', repo, '--json', 'labels']
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         issue_data = json.loads(result.stdout)
         current_labels = [label['name'] for label in issue_data['labels']]
     except subprocess.CalledProcessError as e:
@@ -232,20 +232,20 @@ def move_issue_to_blocked(repo: str, issue_number: int, reason: str) -> bool:
     # Remove old status label
     if current_status:
         try:
-            cmd = f'gh issue edit {issue_number} --repo {repo} --remove-label "status-{current_status}"'
-            subprocess.run(cmd, shell=True, check=True)
+            cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--remove-label', f'status-{current_status}']
+            subprocess.run(cmd, check=True)
         except subprocess.CalledProcessError as e:
             print(f"Error removing old label: {e.stderr}")
     
     # Add blocked status label
     try:
-        cmd = f'gh issue edit {issue_number} --repo {repo} --add-label "status-blocked"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--add-label', 'status-blocked']
+        subprocess.run(cmd, check=True)
         
         # Add comment with reason
         comment = f"🚫 **Issue blocked:** {reason}\n\n**Previous status:** {current_status or 'unknown'}"
-        cmd = f'gh issue comment {issue_number} --repo {repo} --body "{comment}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'comment', str(issue_number), '--repo', repo, '--body', comment]
+        subprocess.run(cmd, check=True)
         
         print(f"✅ Successfully blocked issue #{issue_number}")
         return True
@@ -325,8 +325,8 @@ def create_github_issue_with_status(
     
     # Create the issue
     try:
-        cmd = f'gh issue create --repo {repo} --title "{title}" --body "{body}"'
-        result = subprocess.run(cmd, shell=True, capture_output=True, text=True, check=True)
+        cmd = ['gh', 'issue', 'create', '--repo', repo, '--title', title, '--body', body]
+        result = subprocess.run(cmd, capture_output=True, text=True, check=True)
         
         # Extract issue number from URL
         issue_url = result.stdout.strip()
@@ -340,16 +340,16 @@ def create_github_issue_with_status(
     
     # Add status label immediately
     try:
-        cmd = f'gh issue edit {issue_number} --repo {repo} --add-label "status-{status}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--add-label', f'status-{status}']
+        subprocess.run(cmd, check=True)
         print(f"✅ Added status-{status} label")
     except subprocess.CalledProcessError as e:
         print(f"Warning: Could not add status label: {e.stderr}")
     
     # Add priority label
     try:
-        cmd = f'gh issue edit {issue_number} --repo {repo} --add-label "priority-{priority}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--add-label', f'priority-{priority}']
+        subprocess.run(cmd, check=True)
         print(f"✅ Added priority-{priority} label")
     except subprocess.CalledProcessError as e:
         print(f"Warning: Could not add priority label: {e.stderr}")
@@ -358,8 +358,8 @@ def create_github_issue_with_status(
     if labels:
         for label in labels:
             try:
-                cmd = f'gh issue edit {issue_number} --repo {repo} --add-label "{label}"'
-                subprocess.run(cmd, shell=True, check=True)
+                cmd = ['gh', 'issue', 'edit', str(issue_number), '--repo', repo, '--add-label', label]
+                subprocess.run(cmd, check=True)
                 print(f"✅ Added label: {label}")
             except subprocess.CalledProcessError as e:
                 print(f"Warning: Could not add label {label}: {e.stderr}")
@@ -367,8 +367,8 @@ def create_github_issue_with_status(
     # Add initial comment explaining agent creation
     try:
         comment = f"🤖 **Issue created by AI agent**\n\n**Initial Status:** {status}\n**Priority:** {priority}\n\nThis issue was automatically created and labeled by an AI agent for streamlined project management."
-        cmd = f'gh issue comment {issue_number} --repo {repo} --body "{comment}"'
-        subprocess.run(cmd, shell=True, check=True)
+        cmd = ['gh', 'issue', 'comment', str(issue_number), '--repo', repo, '--body', comment]
+        subprocess.run(cmd, check=True)
         print(f"✅ Added agent creation comment")
     except subprocess.CalledProcessError as e:
         print(f"Warning: Could not add comment: {e.stderr}")
